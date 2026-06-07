@@ -1,0 +1,546 @@
+server:
+  port: 8082
+  servlet:
+    context-path: /api
+
+spring:
+  # ==============================
+  # Email模板配置
+  # ==============================
+  email:
+    #发送邮件服务器
+    host: smtp.qq.com
+    username: x8023z@vip.qq.com
+    #客户端授权码
+    authcode: tzzpekbebmpacbea
+    #发送邮件协议
+    protocol: smtp
+    mail:
+      #开启邮件debug
+      debug: true
+      smtp:
+        auth: true
+        port: 465
+        starttls:
+          enable: true
+          required: true
+        ssl:
+          enable: true
+        connectiontimeout: 5000
+        timeout: 3000
+        writetimeout: 5000
+    default-encoding: utf-8
+    from: x8023z@vip.qq.com
+    #指定SSL类
+    socketFactory: javax.net.ssl.SSLSocketFactory
+    #是否开启异步发送
+    asynchronous: true
+    
+    # ==============================
+    # Email模板配置
+    # ==============================
+    # THYMELEAF (ThymeleafAutoConfiguration)
+    thymeleaf:
+      #开启模板缓存（默认值：true）
+      cache: false
+      #Check that the template exists before rendering it.0
+      check-template: true
+      #检查模板位置是否正确（默认值:true）
+      check-template-location: true
+      #Content-Type的值（默认值：text/html）
+      content-type: text/html
+      #开启MVC Thymeleaf视图解析（默认值：true）
+      enabled: true
+      #模板编码
+      encoding: UTF-8
+      #要被排除在解析之外的视图名称列表，用逗号分隔
+      excluded-view-names:
+      #要运用于模板之上的模板模式。另见StandardTemplate-ModeHandlers(默认值：HTML5)
+      mode: HTML
+      #在构建URL时添加到视图名称前的前缀（默认值：classpath:/templates/）
+      prefix: classpath:/templates/
+      #在构建URL时添加到视图名称后的后缀（默认值：.html）
+      suffix: .html
+      #Thymeleaf模板解析器在解析器链中的顺序。默认情况下，它排第一位。顺序从1开始，只有在定义了额外的TemplateResolver Bean时才需要设置这个属性。
+      template-resolver-order:
+      #可解析的视图名称列表，用逗号分隔
+      view-names: emails/templateEmail
+  
+  # ==============================
+  # Screw（使用 HikariCP 连接池）
+  # ==============================
+  screw:
+    doc:
+      version: V1.0                       # 文档版本
+      description: 数据库设计文档           # 文档描述
+      output-dir: doc/db                  # 输出目录（相对项目根目录）
+      file-name: database_doc             # 文件名（Screw 自动添加 .html 后缀，勿加！）
+      is-use-timestamp: true              # 是否在文件名中加入时间戳
+      include-tables: # 需要包含的表（可替换为实际业务表）
+        - sys_role
+      ignore-tables: # 需要忽略的表
+        - temp_table
+  # ==============================
+  # 数据源配置（使用 Druid 连接池）
+  # ==============================
+  datasource:
+    # ⚠️ 生产环境建议通过环境变量或配置中心注入
+    # ⚠️注意六个参数：username,password,url,driver-class-name,type, publicKey 必须放在环境变量中
+    url: jdbc:mysql://localhost:3307/springbootjpa?useSSL=false&serverTimezone=Asia/Shanghai
+    username: root
+    # ⚠️ 同上，避免明文存储, Druid 自动解密密码并连接数据库
+    #password: 'Administrator'
+    password: 123456
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    type: com.alibaba.druid.pool.DruidDataSource
+    druid: #自行读取 @ConfigurationProperties("spring.datasource.druid")
+      # 密码加密配置（Druid 内置公钥解密）
+      publicKey: 'MFwwDQYJKoZIhvcNAQEBBQADSwAwSAJBANMa8E1Akj2KXE5UOS6vrF4P2IT9FfFPAGrCseCFTLQ/cYDirHQVD3HhXBJTabf1NvQ4ew3KmwOmfHeF43gQEZECAwEAAQ=='
+      connect-properties:
+        config.decrypt: false
+        config.decrypt.key: ${spring.datasource.druid.publicKey}
+      # 基础连接池参数
+      initial-size: 5                     # 初始化连接数
+      min-idle: 5                         # 最小空闲连接数
+      max-active: 20                      # 最大活跃连接数（超过将阻塞等待）
+      
+      # 超时与空闲连接检测
+      max-wait: 60000                     # 获取连接等待超时时间（毫秒）
+      connect-timeout: 30000              # 建立数据库连接超时时间（毫秒）
+      socket-timeout: 60000               # 网络读写超时时间（毫秒）
+      time-between-eviction-runs-millis: 60000   # 空闲连接检测间隔（毫秒）
+      min-evictable-idle-time-millis: 300000     # 连接在池中最小空闲生存时间（毫秒）
+      max-evictable-idle-time-millis: 900000     # 连接在池中最大空闲生存时间（毫秒）
+      
+      # 连接有效性验证
+      validation-query: SELECT 1 FROM DUAL       # 检测连接是否有效的 SQL
+      test-while-idle: true                      # 空闲时检测连接有效性
+      test-on-borrow: false                      # 获取连接时不校验（提升性能）
+      test-on-return: false                      # 归还连接时不校验
+      
+      # Druid 连接池的核心扩展机制，用于启用内置的密码解密、监控统计、firewall。“插件开关”，必须显式声明才能激活对应功能。
+      # Filter 插件配置
+      filter:
+        config:
+          enabled: true                          # 启用密码解密功能
+        stat:
+          enabled: true                          # 启用 SQL 统计监控
+          log-slow-sql: true                     # 记录慢 SQL
+          slow-sql-millis: 1000                  # 慢 SQL 阈值（毫秒）
+          merge-sql: true                        # 合并相同 SQL，减少重复统计
+        wall:
+          config:
+            multi-statement-allow: true          # 允许单次执行多条 SQL（如 "SELECT; UPDATE"）
+      
+      # Web 请求监控（WebStatFilter）
+      web-stat-filter:
+        enabled: true                            # 启用 Web 监控
+        session-stat-enable: true                # 启用会话统计
+      
+      # 内置监控页面（StatViewServlet）
+      stat-view-servlet:
+        enabled: true                            # 启用监控页面
+        url-pattern: /druid-admin/*                    # 访问路径
+        login-username: admin                    # 登录用户名, 推荐从环境变量读取
+        login-password: 123456                   # 登录密码, # 推荐从环境变量读取
+        allow: 127.0.0.1                         # IP 白名单（留空表示不限制）
+        reset-enable: false                      # 禁用重置统计数据
+      
+      # AOP 方法级 SQL 监控（需开启 Spring AOP）
+      aop-patterns: com.zoujiangping.t3a.system.service.*  # 监控的服务包路径
+  
+  # ==============================
+  # flyway 全局配置
+  # ==============================
+  flyway:
+    # 启用 Flyway（开发/测试环境可设为 true，生产建议始终开启）
+    enabled: true
+    
+    # 迁移脚本位置（支持多个路径，用逗号分隔）
+    # classpath: 表示从 resources 目录加载
+    # filesystem: 表示从磁盘绝对路径加载（如 /opt/sql/flyway/migration）
+    # 默认路径 classpath:db/migration
+    locations: classpath:sql/flyway/migration
+    
+    # 【重要】首次在已有数据库上启用 Flyway 时必须设为 true
+    # 否则会报错：Found non-empty schema(s) but no schema history table
+    baseline-on-migrate: true
+    
+    # 迁移前校验：检查已执行的脚本是否被修改（防止人为篡改 SQL），保障一致性
+    validate-on-migrate: true
+    
+    # 脚本文件编码（必须与 SQL 文件实际编码一致，避免中文乱码）
+    encoding: UTF-8
+    
+    # 普通迁移脚本前缀（默认 V），命名格式：V1__create_table.sql
+    sql-migration-prefix: V
+    
+    # 可重复执行脚本前缀（默认 R），用于视图、存储过程等
+    # 命名格式：R__create_view.sql（注意：无版本号）
+    repeatable-sql-migration-prefix: R
+    
+    # 是否清理 schema（慎用！仅用于测试环境）
+    # clean-disabled: true  # 生产环境必须设为 true（禁止 clean）
+    
+    # 表名：Flyway 记录迁移历史的表名（默认 flyway_schema_history）
+    # 建议保持默认，除非有特殊命名规范
+    table: flyway_schema_history
+    
+    # 是否自动创建 flyway_schema_history 表（默认 true）
+    create-schemas: true
+    
+    # 连接超时（毫秒），防止数据库无响应时卡住
+    connect-retries: 3          # 重试次数
+    connect-retry-delay: 10     # 重试间隔（秒）
+    
+    # SQL 脚本分隔符（默认 ;），适用于多语句脚本
+    separator: ;
+    
+    # 是否验证重复迁移（防止 V1 被多次执行）
+    out-of-order: false         # 默认 false（严格按顺序执行）
+    ## 启动时会修复校验和不匹配的迁移记录
+    #repair-on-start: true
+    
+    # 目标版本（企业版可回滚到指定版本，需配合 undo 脚本）
+    # target: 4
+    # U4__undo_add_address.sql  #对应 V4 的回滚脚本
+    # flyway undo -target=4  #必须先停库，手动执行回滚，不会主动降级
+
+    # Flyway 社区版是“单向前进”的工具，target 只是“暂停键”，不是“倒带键”。
+    # 用正向迁移代替回滚，不要写 Ux.sql，而是写 “修复型”正向脚本，用 V(x+1) 修复问题
+    # 如 V4 加了 address 字段但发现有问题
+    # V5__remove_address_and_add_zipcode.sql  #执行新脚本
+
+    # 占位符替换（类似 MyBatis 的 ${}）
+    # placeholder-replacement: true
+    # placeholders:
+    #   table_prefix: myapp_
+    #   admin_email: admin@example.com
+    # 使用方式：CREATE TABLE ${table_prefix}user (...)
+    
+    # 跳过执行（仅打印 SQL，不实际执行）— 调试用
+    # dry-run-output: /tmp/flyway-dry-run.sql
+  
+  
+  data:
+    # ==============================
+    # MongoDB（使用 MongoDB Driver默认 连接池）
+    # ==============================
+    mongodb:
+      # 包含认证信息、数据库名以及连接池核心参数的完整 URI
+      #uri: mongodb://admin:123456@192.168.125.66:27017/t3a?authSource=admin&maxPoolSize=100&minPoolSize=10&maxIdleTimeMS=60000&connectTimeoutMS=10000&socketTimeoutMS=30000
+      #connectTimeoutMS=10000：建立连接的超时时间（毫秒）
+      #socketTimeoutMS=30000：读写数据的超时时间（毫秒）
+      # 基础连接信息
+      host: 127.0.0.1
+      port: 27017
+      database: 't3a'
+      username: 'admin'
+      password: '123456'
+      # 对应 authSource=admin
+      authentication-database: admin
+      # 副本集配置
+      # replica-set-name: rs0
+      # 自增索引手动创建
+      auto-index-creation: false
+    #==============================
+    # Redis 全局配置
+    #==============================
+    redis:
+      # 地址
+      host: 127.0.0.1
+      # 端口，默认为6379
+      port: 6379
+      # 数据库索引
+      database: 0
+      # 连接超时时间
+      timeout: 10s
+      lettuce:
+        pool:
+          # 连接池中的最小空闲连接
+          min-idle: 0
+          # 连接池中的最大空闲连接
+          max-idle: 8
+          # 连接池的最大数据库连接数
+          max-active: 8
+          # 连接池最大阻塞等待时间（使用负值表示没有限制）
+          max-wait: -1ms
+
+# ==============================
+# MyBatis-Plus 全局配置
+# ==============================
+mybatis-plus:
+  configuration:
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl         # 开启 MyBatis 内置日志
+    map-underscore-to-camel-case: true                           # 开启下划线转驼峰（如 user_name → userName）
+    mapper-locations: com/zoujiangping/t3a/system/mapper/*.xml   #仅仅修改 YAML 里的 mapper-locations 是不够的。还要把资源文件打包进jar包
+  global-config:
+    db-config:
+      id-type: auto                  # 主键策略：数据库自增（适用于 MySQL）
+
+
+# ==============================
+# 日志级别配置
+# ==============================
+logging:
+  config: classpath:log4j2-dev.xml       #log4j2配置文件
+  level:
+    org.flywaydb: DEBUG
+
+# ==============================
+# Knife4j（Swagger 增强 UI）配置
+# ==============================
+knife4j:
+  enable: true                       # 启用 Knife4j 增强功能
+  production: false                  # 是否为生产环境（true 时隐藏调试功能）
+  basic:
+    enable: true                     # 启用文档访问 Basic Auth 认证
+    username: admin                  # 文档访问用户名
+    password: 123456                 # 文档访问密码（⚠️ 生产务必修改！）
+  setting:
+    language: zh-CN                  # 界面语言：中文
+    enableFooter: false              # 隐藏底部版权信息
+    enableSearch: true               # 启用接口搜索功能
+    enableRequestCache: true         # 开启请求参数缓存
+    enableDynamicParameter: true     # 开启动态请求参数
+
+# ==============================
+# SpringDoc OpenAPI 配置
+# ==============================
+springdoc:
+  api-docs:
+    enabled: true                    # 启用 OpenAPI JSON 文档生成
+    path: /v3/api-docs               # OpenAPI 文档数据接口路径
+  swagger-ui:
+    enabled: true                    # 启用 Swagger UI 页面
+    path: /swagger-ui.html           # Swagger UI 访问路径
+    display-request-duration: true   # 显示每个请求的耗时
+    tags-sorter: alpha               # 标签（Tag）按字母顺序排序
+    operations-sorter: alpha         # 接口（Operation）按路径字母顺序排序
+
+# ==============================
+# Spring Boot Actuator 管理端点配置
+# ==============================
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,loggers,flyway  # 暴露的 Actuator 端点（默认仅 health 和 info）
+  endpoint:
+    health:
+      show-details: always
+    loggers:
+      access: read_only               # 限制 loggers 端点为只读（禁止动态修改日志级别）
+    flyway:
+      access: read_only
+
+# ==============================
+# 二级缓存 JETCACHE 配置
+# ==============================
+jetcache:
+  # 统计间隔（分钟），每15分钟在控制台打印一次缓存命中率等报表
+  statIntervalMinutes: 15
+  # 是否将 area 名作为远程缓存 Key 的前缀。新项目建议设为 false，保持 key 简洁
+  areaInCacheName: false
+  # 隐藏指定的包名前缀，防止自动生成的缓存 name 过长
+  #hiddenPackages: com.zoujiangping.t3a
+  # --- 本地缓存配置 (Caffeine) ---
+  local:
+    default:
+      type: caffeine
+      keyConvertor: fastjson2
+      # 本地缓存过期时间 (建议短一点，保证数据最终一致)
+      expireAfterWriteInMillis: 600000
+      # 本地缓存最大个数
+      limit: 1000
+  
+  # --- 远程缓存配置 (Redis) ---
+  remote:
+    default:
+      type: redis.lettuce    # 或者 redis.jedis
+      keyConvertor: fastjson2  # 键转换器使用 Jackson
+      valueEncoder: java
+      valueDecoder: java
+      # Redis 地址
+      # 格式：redis://[:password@]host:port[/database]
+      uri: redis://127.0.0.1:6379/1
+      # 远程缓存过期时间 (建议长一点)
+      expireAfterWriteInMillis: 3600000
+      # 业务隔离前缀，为 JetCache 的数据设置专属前缀
+      keyPrefix: "jetcache:"
+      poolConfig: # Lettuce 的连接池配置
+        minIdle: 5
+        maxIdle: 20
+        maxTotal: 50
+        maxWait: 2000
+
+# ==============================
+# Sa-Token 安全框架配置
+# ==============================
+sa-token:
+  # 禁用 Sa-Token 的官方内置拦截器自动配置
+  interceptor:
+    enable: false
+  # token 名称（Header 中的字段名,同时也是 cookie 名称） 符合 HTTP 标准
+  token-name: Authorization
+  # token 前缀（前端需携带 "Bearer xxx"）
+  token-prefix: "Bearer"
+  # token 有效期（单位：秒） 默认30天，-1 代表永久有效,60秒用于测试，一般30分钟
+  timeout: 1800
+  # token 最低活跃频率（单位：秒），如果 token 超过此时间没有访问系统就会被冻结，默认-1 代表不限制，永不冻结
+  active-timeout: 120
+  # 是否允许同一账号多地同时登录 （true = 允许多端登录，false = 踢掉旧 token）
+  is-concurrent: true
+  # 在多人登录同一账号时，是否共用一个 token （true =所有登录共用一个 token, false=每次登录新建一个 token）
+  is-share: false
+  # token 风格（默认可取值：uuid、simple-uuid、random-32、random-64、random-128、tik）
+  token-style: uuid
+  # 是否输出操作日志
+  is-log: true
+  # 禁用 SPI 自动加载（Sa-Token 1.36+ 支持）
+  is-enable-spi: false
+  # 禁用 Cookie（关键！避免混淆和 CSRF 风险）
+  cookie-enable: false
+  # 启用 JWT 模式（关键！）
+  jwt-enable: true
+  #  Token 加密密钥（必须配置！用于签名!必须修改！）,推荐从环境变量读取密钥
+  jwt-secret-key: k3Vx9mQpL2sRnT7yUoIaZbNcXeWqYrFtGhJvKlMnOpQrStUvWxYzAbCdEfGh
+  # jwt 签发者
+  jwt-issuer: "T3A-API"
+  # jwt 过期时间（秒），可与 timeout 一致,60秒用于测试，一般30分钟
+  jwt-timeout: 1800
+  # 登录重试限制（防暴力破解）
+  login-limit: true
+  login-limit-count: 5
+  login-limit-timeout: 1800
+  # --- Redis 配置  ---
+  # 是否启用 Redis 支持
+  is-redis: true
+  # Redis 连接地址 (如果 spring.data.redis.host 不生效，可以在这里显式指定)
+  # 注意：如果 spring.data.redis 下已经配置了 host，这里可以不写，Sa-Token 会自动继承
+  redis-host: ${spring.data.redis.host}
+  # Redis 端口
+  redis-port: ${spring.data.redis.port}
+  # Redis 密码 (如果 spring.data.redis.password 不生效，可以在这里显式指定)
+  redis-password: ${spring.data.redis.password}
+  # Redis 数据库索引 (默认是 0，如果你的项目配置是 1，请保持一致)
+  redis-database: 0
+  # Redis Key 前缀 (用于隔离 Sa-Token 的数据)
+  redis-key-prefix: "sa-token:"
+  # 连接超时时间 (毫秒)
+  redis-timeout: 10000
+  # 是否使用 SSL
+  redis-ssl: false
+
+# ==============================
+# 安全配置，放行白名单
+# ==============================
+security:
+  exclude-paths:
+    # 白名单路径（放行，无需登录）
+    # server.servlet.context-path 只影响外部 URL，不影响 Spring 内部路径匹配！
+    # 注册登录API无需登录
+    - /auth/login
+    - /auth/refresh
+    - /captcha2/get
+    - /captcha2/check
+    - /dict/list
+    - /user/register
+    - /actuator/**
+    - /druid-admin/**
+    - /screw/doc
+    - /test/login-simple
+
+# ==============================
+# 点选 / 滑块验证码
+# ==============================
+aj:
+  captcha:
+    # === 基础配置 ===
+    # 验证码类型: # blockPuzzle=滑块 / clickWord=点选 default(两种都实例化)
+    type: blockPuzzle
+
+    # 缓存类型: redis, local
+    cache-type: redis
+
+    cache-key-prefix: "CAPTCHA:"
+
+    # === 路径配置 ===
+    # 滑块底图路径 (classpath: 表示 resource 目录下)
+    # 滑动验证，底图路径，不配置将使用默认图片
+    jigsaw: classpath:images/jigsaw
+    # 点选图片路径
+    pic-click: classpath:images/pic-click
+
+    # === 缓存配置 ===
+    # 本地缓存阈值
+    cache-number: 1000
+    # 定时清除过期缓存时间 (秒)
+    timing-clear: 180
+
+    # === 安全与样式 ===
+    # 校验滑动拼图允许误差偏移量(默认5像素)
+    slip-offset: 5
+    # AES加密状态
+    aes-status: true
+    # 干扰项选项
+    interference-options: 2
+    # 必须提供一个16位的随机字符串作为加密密钥
+    secret-key: "zxcvbnmasdfghjkl"
+
+    # 过期时间（秒），建议先给长一点方便调试：120~300
+    expire-seconds: 300
+
+    # === 水印 (支持 Unicode) ===
+    # 右下角水印文字 (如果配置了中文乱码，可以用 Unicode)
+    water-mark: 8023
+    
+    # 水印字体文件 (放在 resources/fonts/ 下)
+    # water-font: SourceHanSansCN-Normal.otf
+    # 方式一：直接配置OS层的现有的字体名称，比如：宋体
+    # 方式二：自定义特定字体，水印字体文件 (放在 resources/fonts/ 下)
+    # aj.captcha.water-font=WenQuanZhengHei.ttf
+    # water-font: SourceHanSansCN-Normal.otf
+    # 点选文字验证码的文字字体(文泉驿正黑)
+    # aj.captcha.font-type=WenQuanZhengHei.ttf
+    # font-type: SourceHanSansCN-Normal.otf
+
+    # === 请求频率限制 ===
+    # 接口请求次数一分钟限制是否开启 true|false
+    req-frequency-limit-enable: false
+    # 验证失败5次，get接口锁定
+    req-get-lock-limit: 5
+    # 验证失败后，锁定时间间隔,s
+    req-get-lock-seconds: 360
+    # get接口一分钟内请求数限制
+    req-get-minute-limit: 30
+    # check接口一分钟内请求数限制
+    req-check-minute-limit: 30
+    # verify接口一分钟内请求数限制
+    req-verify-minute-limit: 60
+
+# ==============================
+# # 认证与安全审计日志
+# ==============================
+auth:
+  audit-log:
+    thread-pool:
+      core-pool-size: 2
+      max-pool-size: 4
+      queue-capacity: 500  # 审计不能丢，队列稍大
+      thread-name-prefix: "audit-web-"
+  audit:
+    enabled: true # 设置为 false 即可关闭所有审计日志
+
+# ==============================
+#  系统操作日志
+# ==============================
+system:
+  log:
+    enabled: true # 设置为 false 即可关闭所有操作日志
+  oper-log:
+    thread-pool:
+      core-pool-size: 2
+      max-pool-size: 4
+      queue-capacity: 1000 # 操作日志量大，队列更大但可丢弃
+      thread-name-prefix: "oper-web-"

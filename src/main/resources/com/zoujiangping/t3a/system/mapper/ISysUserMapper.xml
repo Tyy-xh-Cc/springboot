@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.zoujiangping.t3a.system.mapper.ISysUserMapper">
+
+    <!-- 定义公共的查询条件片段 -->
+    <sql id="commonActiveCondition">
+        AND is_deleted = 0
+    AND is_enabled = 1
+    </sql>
+
+    <insert id="batchInsert" parameterType="java.util.List">
+        INSERT INTO sys_user (username, email, is_enabled, password,create_time)
+        VALUES
+        <foreach collection="list" item="item" separator=",">
+            (#{item.username}, #{item.email}, #{item.isEnabled}, #{item.password},now())
+        </foreach>
+    </insert>
+
+    <select id="selectRoleCodesByUserId" resultType="java.lang.String">
+        SELECT r.role_code
+        FROM sys_role r
+        INNER JOIN sys_user_role ur ON r.id = ur.role_id
+        WHERE ur.user_id = #{userId}
+        <!-- 引用公共片段 -->
+        <include refid="commonActiveCondition" />
+    </select>
+
+    <select id="selectPermsByUserId" resultType="java.lang.String">
+        SELECT DISTINCT m.perms
+        FROM sys_menu m
+        INNER JOIN sys_role_menu rm ON m.id = rm.menu_id
+        INNER JOIN sys_user_role ur ON rm.role_id = ur.role_id
+        WHERE ur.user_id = #{userId}
+        <!-- 引用公共片段 -->
+        <include refid="commonActiveCondition" />
+        AND m.perms IS NOT NULL
+        AND m.perms != ''
+    </select>
+
+    <!-- 查询用户菜单树 -->
+    <select id="selectMenuTreeByUserId" resultType="com.zoujiangping.t3a.system.domain.vo.MenuTreeVO">
+        SELECT DISTINCT
+        m.id,
+        m.parent_id,
+        m.menu_name ,
+        m.path,
+        m.component,
+        m.icon,
+        m.order_num AS sort,
+        m.is_visible as visible
+        FROM sys_menu m
+        INNER JOIN sys_role_menu rm ON m.id = rm.menu_id
+        INNER JOIN sys_user_role ur ON rm.role_id = ur.role_id
+        WHERE ur.user_id = #{userId}
+        <!-- 引用公共片段 -->
+        <include refid="commonActiveCondition" />
+        AND m.menu_type IN ('M', 'C') <!-- 只查 目录(M) 和 菜单(C)，不查按钮(F) -->
+        ORDER BY m.parent_id, m.order_num
+    </select>
+</mapper>

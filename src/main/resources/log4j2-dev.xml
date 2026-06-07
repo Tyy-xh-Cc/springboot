@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Configuration status="WARN">
+	<Properties>
+		<!-- 环境开关：DEV=true, PROD=false，默认 DEV  -->
+		<Property name="environment">${env:ENVIRONMENT:-DEV}</Property>
+
+		<!-- 应用日志级别：通过环境变量控制，默认 INFO -->
+		<Property name="appLogLevel">${env:APP_LOG_LEVEL:-INFO}</Property>
+
+		<!-- 日志格式：带时间、线程、级别、类名、消息、异常 -->
+		<Property name="basePattern">
+			%d{yyyy-MM-dd HH:mm:ss.SSS} [Log4j2][%t] %-5level %logger{36}
+		</Property>
+
+		<!-- 开发：带行号 -->
+		<Property name="patternDev">
+			${basePattern}:%line - %msg%n%ex
+		</Property>
+
+		<!-- 生产：不带行号 -->
+		<Property name="patternProd">
+			${basePattern} - %msg%n%ex
+		</Property>
+
+		<!-- 日志目录 -->
+		<Property name="logDir">${sys:user.dir}/logs</Property>
+	</Properties>
+
+	<Appenders>
+		<!-- 控制台：统一使用带行号的格式（开发更友好） -->
+		<Console name="ConsoleAppender" target="SYSTEM_OUT">
+			<PatternLayout pattern="${patternDev}"/>
+		</Console>
+
+		<!-- 文件：动态文件名，但统一使用生产格式（避免性能开销） -->
+		<RollingFile name="FileAppender"
+		             fileName="${logDir}/app-${environment}.log"
+		             filePattern="${logDir}/app-${environment}-%d{yyyy-MM-dd}.%i.log">
+			<PatternLayout pattern="${patternProd}"/>
+			<Policies>
+				<TimeBasedTriggeringPolicy />
+				<SizeBasedTriggeringPolicy size="100MB"/>
+			</Policies>
+			<DefaultRolloverStrategy max="30"/>
+		</RollingFile>
+	</Appenders>
+
+	<Loggers>
+		<!-- 应用日志 -->
+    <Logger name="com.zoujiangping.t3a" level="${appLogLevel}" additivity="false">
+      <AppenderRef ref="ConsoleAppender"/>
+      <AppenderRef ref="FileAppender"/>
+    </Logger>
+
+    <!-- 审计日志 - 单独配置 DEBUG 级别 -->
+    <Logger name="com.zoujiangping.t3a.auth.aspect" level="DEBUG" additivity="false">
+      <AppenderRef ref="ConsoleAppender"/>
+      <AppenderRef ref="FileAppender"/>
+    </Logger>
+
+    <!-- 操作日志 - 单独配置 DEBUG 级别 -->
+    <Logger name="com.zoujiangping.t3a.common.aspect" level="DEBUG" additivity="false">
+      <AppenderRef ref="ConsoleAppender"/>
+      <AppenderRef ref="FileAppender"/>
+    </Logger>
+
+    <!-- 第三方库 -->
+    <Logger name="org.springframework" level="INFO"/>
+    <Logger name="com.baomidou.mybatisplus" level="DEBUG"/>
+    <Logger name="org.flywaydb" level="DEBUG"/>
+    <Logger name="org.mongodb.driver" level="DEBUG"/>
+    <Logger name="org.mongodb.cache" level="DEBUG"/>
+    <Logger name="org.springframework.cache" level="TRACE"/>
+    <Logger name="com.alicp.jetcache" level="DEBUG"/>
+    <Logger name="cn.dev33.satoken" level="DEBUG"/>
+    <Logger name="com.anji.captcha" level="DEBUG"/>
+
+		<!-- 根日志器 -->
+		<Root level="INFO">
+			<AppenderRef ref="ConsoleAppender"/>
+			<AppenderRef ref="FileAppender"/>
+		</Root>
+	</Loggers>
+</Configuration>

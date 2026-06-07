@@ -1,0 +1,9 @@
+CREATE TABLE IF NOT EXISTS  `sys_user` (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY COMMENT '用户ID',
+    username VARCHAR(50) NOT NULL UNIQUE COMMENT '用户姓名',
+    email VARCHAR(100) NOT NULL COMMENT 'EMail',
+    password VARCHAR(100) NOT NULL COMMENT '密码',
+    create_time DATETIME NULL COMMENT '创建时间',
+    update_time DATETIME NULL COMMENT '更新时间'
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
